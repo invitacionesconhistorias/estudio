@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienes una invitación ✨</title>
+<meta name="description" content="Toca para abrir tu invitación">
+<meta property="og:title" content="Tienes una invitación especial ✨">
+<meta property="og:description" content="Toca para abrir tu invitación">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Cinzel:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style id="tpl-css"></style>
+<style>
+  #yt{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-100px}
+  #musicBtn{display:none}
+  .estado{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:#f3ece0;color:#33465c;font-family:'Cormorant Garamond',serif}
+  .estado h1{font-family:'Cinzel',serif;font-weight:500;letter-spacing:.12em;font-size:1.1rem;margin-bottom:.8rem}
+  .estado p{font-size:1.25rem;font-style:italic;max-width:320px}
+  .giro{width:34px;height:34px;border:2px solid #c9a876;border-top-color:transparent;border-radius:50%;animation:g 1s linear infinite;margin-bottom:1rem}
+  @keyframes g{to{transform:rotate(360deg)}}
+</style>
+<script src="../config.js"></script>
+<script src="../js/comun.js"></script>
+<script src="../js/db.js"></script>
+</head>
+<body class="locked">
+<div id="app"><div class="estado"><div class="giro"></div><p>Preparando tu invitación…</p></div></div>
+<div id="yt"></div>
+<button id="musicBtn" onclick="toggleMusic()" aria-label="Música"><span class="ico">♪</span></button>
+<script>
+const qs = new URLSearchParams(location.search);
+const PREVIEW = qs.has('preview');
+const SLUG = (qs.get('v') || location.hash.slice(1) || '').toLowerCase();
+
+let tplActual = null, efectosListos = false, abierto = false, target = 0;
+let player = null, ytListo = false, sonando = false, ytId = null, ytApiPedida = false;
+
+function cargarPlantilla(id) {
+  if (!/^[a-z0-9-]+$/.test(id)) return Promise.reject(new Error('Plantilla inválida'));
+  if (window.PLANTILLAS && PLANTILLAS[id]) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = '../plantillas/' + id + '/plantilla.js';
+    s.onload = res; s.onerror = () => rej(new Error('No se encontró la plantilla'));
+    document.head.appendChild(s);
+  });
+}
+
+async function mostrar(id, datos) {
+  await cargarPlantilla(id);
+  const P = PLANTILLAS[id], B = '../plantillas/' + id + '/';
+  if (tplActual !== id) { document.getElementById('tpl-css').textContent = P.css(B); tplActual = id; }
+  if (!efectosListos) { P.efectos(); efectosListos = true; }
+  const d = Object.assign({}, P.defaults, datos || {});
+  const y = window.scrollY;
+  document.getElementById('app').innerHTML = P.html(d, B);
+  document.title = [d.nombre, d.evento].filter(Boolean).join(' · ') || 'Invitación';
+  target = F.aUTC(d.fecha, d.zona);
+  tick();
+  const nuevo = F.ytId(d.cancion);
+  if (nuevo !== ytId) { ytId = nuevo; prepararMusica(); }
+  ajustarCuandoCarguen();
+  if (abierto) { marcarAbierto(); window.scrollTo(0, y); }
+}
+
+// Achica el nombre de la portada si es largo, para que entre en una línea
+function ajustarNombres() {
+  document.querySelectorAll('.hero-name').forEach((el) => {
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+    const max = (el.parentElement.clientWidth || window.innerWidth) * 0.9;
+    const ancho = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+    let fs = parseFloat(getComputedStyle(el).fontSize), i = 0;
+    while (ancho() > max && fs > 22 && i++ < 60) { fs *= 0.95; el.style.fontSize = fs + 'px'; }
+  });
+}
+function ajustarCuandoCarguen() {
+  ajustarNombres();
+  if (document.fonts && document.fonts.load) document.fonts.load('40px Amoresa').then(ajustarNombres).catch(() => {});
+  setTimeout(ajustarNombres, 400);
+}
+window.addEventListener('resize', ajustarNombres);
+
+function tick() {
+  const el = (k) => document.getElementById('cd-' + k);
+  if (!el('d')) return;
+  let dd = Math.max(0, target - Date.now());
+  el('d').textContent = Math.floor(dd / 86400000);
+  el('h').textContent = String(Math.floor(dd % 86400000 / 3600000)).padStart(2, '0');
+  el('m').textContent = String(Math.floor(dd % 3600000 / 60000)).padStart(2, '0');
+  el('s').textContent = String(Math.floor(dd % 60000 / 1000)).padStart(2, '0');
+}
+setInterval(tick, 1000);
+
+/* ---------- Música (YouTube) ---------- */
+function prepararMusica() {
+  if (!ytId) { if (player && ytListo) { try { player.stopVideo(); } catch (e) {} } return; }
+  if (player && ytListo) { try { sonando ? player.loadVideoById(ytId) : player.cueVideoById(ytId); } catch (e) {} return; }
+  if (!ytApiPedida) {
+    ytApiPedida = true;
+    const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(t);
+  }
+}
+function onYouTubeIframeAPIReady() {
+  if (!ytId) return;
+  player = new YT.Player('yt', {
+    height: '1', width: '1', videoId: ytId,
+    playerVars: { autoplay: 0, controls: 0, playsinline: 1 },
+    events: {
+      onReady: () => { ytListo = true; if (abierto) iniciarMusica(); },
+      onStateChange: (e) => { if (e.data === 0) player.playVideo(); }
+    }
+  });
+}
+function iniciarMusica() {
+  if (!ytListo || !player) return;
+  try {
+    player.mute(); player.playVideo();
+    setTimeout(() => { player.unMute(); player.setVolume(80); }, 800);
+    sonando = true; document.getElementById('musicBtn').classList.add('playing');
+  } catch (e) {}
+}
+function toggleMusic() {
+  if (!player || !ytListo) return;
+  if (sonando) { player.pauseVideo(); sonando = false; document.getElementById('musicBtn').classList.remove('playing'); }
+  else { player.playVideo(); sonando = true; document.getElementById('musicBtn').classList.add('playing'); }
+}
+
+/* ---------- Abrir el sobre ---------- */
+function marcarAbierto() {
+  const c = document.getElementById('cover'); if (c) c.classList.add('open');
+  document.body.classList.remove('locked');
+  const ct = document.getElementById('content'); if (ct) ct.classList.add('show');
+  if (ytId) { const b = document.getElementById('musicBtn'); b.style.display = ''; b.classList.add('show'); }
+}
+function openInv() {
+  abierto = true;
+  marcarAbierto();
+  iniciarMusica();
+}
+
+function estado(titulo, texto) {
+  document.getElementById('app').innerHTML = `<div class="estado"><h1>${F.esc(titulo)}</h1><p>${F.esc(texto)}</p></div>`;
+}
+
+/* ---------- Arranque ---------- */
+if (PREVIEW) {
+  // Vista previa dentro del editor: los datos llegan por mensaje
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    const m = e.data || {};
+    if (m.tipo === 'datos') mostrar(m.plantilla, m.datos).catch((err) => estado('Ups', err.message));
+    if (m.tipo === 'abrir' && !abierto) openInv();
+    if (m.tipo === 'ir' && m.selector) {
+      if (!abierto) { abierto = true; marcarAbierto(); }
+      const el = document.querySelector(m.selector);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  parent.postMessage({ tipo: 'preview-listo' }, location.origin);
+} else if (!SLUG) {
+  estado('Invitación', 'Falta el link completo de la invitación.');
+} else {
+  DB.publica(SLUG)
+    .then((r) => r ? mostrar(r.plantilla, r.datos) : estado('Invitación no disponible', 'Esta invitación no existe o todavía no fue publicada.'))
+    .catch(() => estado('Sin conexión', 'No pudimos cargar la invitación. Revisá tu conexión y volvé a intentar.'));
+}
+</script>
+</body>
+</html>
