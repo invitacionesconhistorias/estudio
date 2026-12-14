@@ -22,6 +22,10 @@ window.CATALOGO = {
     { id: 'bridgerton-azul', nombre: 'Bridgerton Azul', evento: 'xv', estilos: ['bridgerton'], portada: 'Animada', descripcion: 'Sobre que se abre, carta y salón de baile' },
     { id: 'rose-gold', nombre: 'Mascarada Rose Gold', evento: 'xv', estilos: ['nude', 'mascarada'], portada: 'Sobre animado', descripcion: 'Antifaz, plumas y satén rose gold' },
     { id: 'mascarada-roja', nombre: 'Mascarada Roja', evento: 'xv', estilos: ['mascarada', 'elegante'], portada: 'Sobre', descripcion: 'Rojo, negro y plata, con escalera de gala' },
+    { id: 'castillo-rosa', nombre: 'Castillo Rosa', evento: 'xv', estilos: ['princesas'], portada: 'Reja que se abre', descripcion: 'Castillo de cuento, rosas y reja dorada' },
+    { id: 'arco-rosas', nombre: 'Arco de Rosas', evento: 'xv', estilos: ['princesas'], portada: 'Puerta que se abre', descripcion: 'Arco de rosas rosadas con el 15 brillante' },
+    { id: 'jardin-lila', nombre: 'Jardín Lila', evento: 'xv', estilos: ['princesas'], portada: 'Sobre animado', descripcion: 'Lila, mariposas y jardín encantado' },
+    { id: 'palacio-azul', nombre: 'Palacio Azul', evento: 'xv', estilos: ['princesas', 'bridgerton'], portada: 'Pergamino', descripcion: 'Salón de palacio, candelabros y acuarela azul' },
     { id: 'paris-azul', nombre: 'París Azul', evento: 'xv', estilos: ['paris', 'princesas'], portada: 'Sobre', descripcion: 'Azul cielo, plata y flores' }
   ]
 };

@@ -148,6 +148,7 @@ body.ver-prev .ed-prev{display:block}
 .lista{display:grid;gap:.5rem}
 .li-item{display:flex;gap:.4rem;align-items:center;background:var(--crema);border-radius:10px;padding:.45rem}
 .li-campos{flex:1;display:grid;gap:.35rem;min-width:0}
+.li-campos select{width:100%;min-width:0;padding:.6rem .3rem;border:1px solid var(--borde);border-radius:8px;font-size:15px;background:#fff}
 .li-campos input{width:100%;min-width:0;padding:.6rem .6rem;border:1px solid var(--borde);border-radius:8px;font-size:16px;background:#fff;outline:none}
 .li-campos input:focus{border-color:var(--oro)}
 .li-acc{display:flex;flex-direction:column;gap:.25rem}
@@ -507,8 +508,10 @@ function campoHTML(c, d) {
       const arr = Array.isArray(v) ? v : [];
       const sub = c.campos || [];
       const items = arr.map((it, i) => `<div class="li-item" data-li="${i}">
-          <div class="li-campos" style="grid-template-columns:${sub.map((x) => x.tipo === 'corto' ? '82px' : '1fr').join(' ')}">
-            ${sub.map((x) => `<input data-lik="${x.k}" value="${F.attr((it || {})[x.k])}" placeholder="${F.attr(x.ph || x.label)}" aria-label="${F.attr(x.label)}">`).join('')}
+          <div class="li-campos" style="grid-template-columns:${sub.map((x) => x.tipo === 'corto' || x.opciones ? '92px' : '1fr').join(' ')}">
+            ${sub.map((x) => x.opciones
+              ? `<select data-lik="${x.k}" aria-label="${F.attr(x.label)}">${x.opciones.map(([v, t]) => `<option value="${F.attr(v)}" ${((it || {})[x.k] || x.opciones[0][0]) === v ? 'selected' : ''}>${F.esc(t)}</option>`).join('')}</select>`
+              : `<input data-lik="${x.k}" value="${F.attr((it || {})[x.k])}" placeholder="${F.attr(x.ph || x.label)}" aria-label="${F.attr(x.label)}">`).join('')}
           </div>
           <div class="li-acc">${i > 0 ? `<button type="button" data-liup="${i}" aria-label="Subir">↑</button>` : ''}<button type="button" data-lix="${i}" aria-label="Quitar">✕</button></div>
         </div>`).join('');
