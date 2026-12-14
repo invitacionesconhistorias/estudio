@@ -10,7 +10,7 @@
 <script src="config.js"></script>
 <script src="js/comun.js"></script>
 <script src="js/db.js"></script>
-<script src="plantillas/paris-azul/plantilla.js"></script>
+<script src="plantillas/catalogo.js"></script>
 <style>
 :root{--azul:#1f3050;--azul2:#2c4166;--crema:#f7f2ea;--crema2:#efe6d8;--oro:#c9a876;--oro2:#a8864f;--txt:#26324a;--gris:#6b7385;--borde:#e3d9c8;--ok:#2e7d5b;--mal:#b3261e;--r:14px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -71,7 +71,15 @@ h2.sec{font-family:Cinzel,serif;font-weight:500;letter-spacing:.06em;font-size:1
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem}
 .tpl{background:#fff;border-radius:var(--r);overflow:hidden;border:2px solid transparent;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.06)}
 .tpl.sel{border-color:var(--oro)}
-.tpl .img{aspect-ratio:9/16;background:center/cover no-repeat}
+.tpl .img{aspect-ratio:9/16;background:center/cover no-repeat;position:relative}
+.tpl .tag{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.9);color:var(--azul);font-size:.68rem;font-weight:600;padding:.2rem .5rem;border-radius:999px}
+#filtros{margin:-.2rem -1rem .9rem;position:sticky;top:56px;z-index:5;background:var(--crema);padding:.5rem 0 .3rem}
+.frow{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem 1rem .4rem;scrollbar-width:none}
+.frow::-webkit-scrollbar{display:none}
+.fchip{flex-shrink:0;padding:.5rem .9rem;border-radius:999px;background:#fff;border:1px solid var(--borde);font-size:.86rem;font-weight:500;color:var(--txt)}
+.fchip small{color:var(--gris);font-weight:600;margin-left:.15rem}
+.fchip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.fchip.on small{color:#cfd8e6}
 .tpl .t{padding:.6rem .7rem}
 .tpl .t b{font-family:Cinzel,serif;font-weight:500;font-size:.9rem;display:block}
 .tpl .t span{font-size:.75rem;color:var(--gris)}
@@ -128,6 +136,23 @@ body.ver-prev .ed-prev{display:block}
 .fslot .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:.8rem;display:flex;align-items:center;justify-content:center}
 .fslot .n{position:absolute;left:6px;bottom:4px;font-size:.7rem;color:#fff;text-shadow:0 1px 3px #000}
 .subiendo::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.65) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='18' fill='none' stroke='%23c9a876' stroke-width='4' stroke-dasharray='80 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='1s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/34px no-repeat}
+.cols{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+.cols .col{position:relative;width:48px;height:48px}
+.cols input[type=color]{width:48px;height:48px;border:2px solid #fff;border-radius:50%;padding:0;background:none;box-shadow:0 0 0 1px var(--borde),0 2px 6px rgba(0,0,0,.12);cursor:pointer;-webkit-appearance:none;appearance:none;overflow:hidden}
+.cols input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.cols input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.cols input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.cols .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#1f2a40;color:#fff;font-size:.7rem;display:flex;align-items:center;justify-content:center}
+.col-mas{height:48px;padding:0 1rem;border:1px dashed #c6cfdb;border-radius:999px;color:var(--gris);font-weight:600;font-size:.88rem;background:#fff}
+.sino{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.9rem;font-weight:600}
+.lista{display:grid;gap:.5rem}
+.li-item{display:flex;gap:.4rem;align-items:center;background:var(--crema);border-radius:10px;padding:.45rem}
+.li-campos{flex:1;display:grid;gap:.35rem;min-width:0}
+.li-campos input{width:100%;min-width:0;padding:.6rem .6rem;border:1px solid var(--borde);border-radius:8px;font-size:16px;background:#fff;outline:none}
+.li-campos input:focus{border-color:var(--oro)}
+.li-acc{display:flex;flex-direction:column;gap:.25rem}
+.li-acc button{width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid var(--borde);font-size:.8rem;color:var(--gris)}
+.lista > .btn{justify-self:start}
 .zona-peligro{margin-top:2rem;text-align:center}
 /* modal y toast */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(18,26,42,.55);display:none;align-items:flex-end;justify-content:center;padding:0}
@@ -193,6 +218,7 @@ body.ver-prev .ed-prev{display:block}
     <div class="titulo"><b>Nueva invitación</b><span>Elegí un diseño</span></div>
   </header>
   <div class="cont">
+    <div id="filtros"></div>
     <div class="tpls" id="tpls"></div>
   </div>
 </section>
@@ -240,7 +266,21 @@ body.ver-prev .ed-prev{display:block}
 const CFG = window.APP_CONFIG || {};
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+window.PLANTILLAS = window.PLANTILLAS || {};
 const PL = window.PLANTILLAS;
+const CAT = window.CATALOGO || { estilos: [], eventos: [], plantillas: [] };
+const infoTpl = (id) => CAT.plantillas.find((t) => t.id === id) || { id, nombre: id, estilos: [] };
+function cargarPlantilla(id) {
+  if (PL[id]) return Promise.resolve(PL[id]);
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'plantillas/' + id + '/plantilla.js';
+    s.onload = () => PL[id] ? res(PL[id]) : rej(new Error('La plantilla no cargó bien'));
+    s.onerror = () => rej(new Error('No se encontró la plantilla "' + id + '". Revisá tu conexión.'));
+    document.head.appendChild(s);
+  });
+}
+let filtroEstilo = 'todas', filtroEvento = 'todos';
 const BASE_LINK = new URL('i/', location.href.split('#')[0].replace(/[?].*$/, '')).href;
 const linkDe = (slug) => BASE_LINK + '?v=' + encodeURIComponent(slug);
 
@@ -317,8 +357,8 @@ async function pintarLista() {
     return;
   }
   cont.innerHTML = rows.map((r) => {
-    const d = r.datos || {}, P = PL[r.plantilla];
-    const mini = d.fotoPrincipal || (P ? `plantillas/${r.plantilla}/assets/miniatura.jpg` : '');
+    const d = r.datos || {};
+    const mini = d.fotoPrincipal || `plantillas/${r.plantilla}/assets/miniatura.jpg`;
     return `<div class="inv">
       <div class="mini" style="background-image:url('${F.url(mini)}')"></div>
       <div class="info">
@@ -349,16 +389,30 @@ async function duplicar(id) {
 
 /* ---------- nueva ---------- */
 function pintarPlantillas() {
-  $('#tpls').innerHTML = Object.entries(PL).map(([id, P]) => `
-    <button class="tpl" data-tpl="${id}">
-      <div class="img" style="background-image:url('plantillas/${id}/assets/miniatura.jpg')"></div>
-      <div class="t"><b>${F.esc(P.nombre)}</b><span>${F.esc(P.descripcion || '')}</span></div>
-    </button>`).join('');
+  const tpls = CAT.plantillas;
+  const eventosUsados = CAT.eventos.filter((e) => tpls.some((t) => t.evento === e.id));
+  const delEvento = tpls.filter((t) => filtroEvento === 'todos' || t.evento === filtroEvento);
+  const estilosUsados = CAT.estilos.filter((e) => delEvento.some((t) => (t.estilos || []).includes(e.id)));
+  if (filtroEstilo !== 'todas' && !estilosUsados.some((e) => e.id === filtroEstilo)) filtroEstilo = 'todas';
+  const lista = delEvento.filter((t) => filtroEstilo === 'todas' || (t.estilos || []).includes(filtroEstilo));
+  const chip = (attr, id, txt, on, n) => `<button class="fchip ${on ? 'on' : ''}" ${attr}="${id}">${txt}${n != null ? ` <small>${n}</small>` : ''}</button>`;
+  $('#filtros').innerHTML =
+    (eventosUsados.length > 1 ? `<div class="frow">${chip('data-fev', 'todos', 'Todos los eventos', filtroEvento === 'todos')}${eventosUsados.map((e) => chip('data-fev', e.id, F.esc(e.nombre), filtroEvento === e.id)).join('')}</div>` : '') +
+    `<div class="frow">${chip('data-fes', 'todas', 'Todas', filtroEstilo === 'todas', delEvento.length)}${estilosUsados.map((e) => chip('data-fes', e.id, `${e.icono || ''} ${F.esc(e.nombre)}`, filtroEstilo === e.id, delEvento.filter((t) => (t.estilos || []).includes(e.id)).length)).join('')}</div>`;
+  $$('[data-fev]').forEach((b) => b.onclick = () => { filtroEvento = b.dataset.fev; pintarPlantillas(); });
+  $$('[data-fes]').forEach((b) => b.onclick = () => { filtroEstilo = b.dataset.fes; pintarPlantillas(); });
+  const nombreEstilo = (id) => (CAT.estilos.find((e) => e.id === id) || {}).nombre || id;
+  $('#tpls').innerHTML = lista.length ? lista.map((t) => `
+    <button class="tpl" data-tpl="${t.id}">
+      <div class="img" style="background-image:url('plantillas/${t.id}/assets/miniatura.jpg')">${t.portada ? `<span class="tag">${F.esc(t.portada)}</span>` : ''}</div>
+      <div class="t"><b>${F.esc(t.nombre)}</b><span>${F.esc(t.descripcion || (t.estilos || []).map(nombreEstilo).join(' · '))}</span></div>
+    </button>`).join('') : '<p class="nota">No hay plantillas en esta categoría todavía.</p>';
   $$('[data-tpl]').forEach((b) => b.onclick = () => pedirDatosBasicos(b.dataset.tpl));
 }
 function pedirDatosBasicos(id) {
   tplSel = id;
-  modal(`<h3>${F.esc(PL[id].nombre)}</h3>
+  cargarPlantilla(id).catch(() => {});
+  modal(`<h3>${F.esc(infoTpl(id).nombre)}</h3>
     <p>Empecemos con lo básico. Todo lo demás lo cambiás después.</p>
     <form id="f-nueva">
       <div class="campo"><label for="n-nombre">Nombre de la festejada</label><input id="n-nombre" required placeholder="Ej.: Martina"></div>
@@ -369,14 +423,17 @@ function pedirDatosBasicos(id) {
   setTimeout(() => $('#n-nombre').focus(), 100);
   $('#f-nueva').onsubmit = async (e) => {
     e.preventDefault();
-    const P = PL[tplSel];
+    try {
+    const P = await cargarPlantilla(tplSel);
     const datos = JSON.parse(JSON.stringify(P.defaults));
     datos.nombre = $('#n-nombre').value.trim();
     datos.fecha = $('#n-fecha').value;
-    // Lo que es propio de cada clienta arranca vacío
-    ['fotoPrincipal', 'fotoCuenta', 'maps', 'conf1Link', 'conf2Link', 'galSub', 'lugar', 'direccion'].forEach((k) => { if (k in datos) datos[k] = ''; });
-    if (Array.isArray(datos.galeria)) datos.galeria = datos.galeria.map(() => '');
-    try {
+    // Lo que es propio de cada clienta arranca vacío: fotos, links y lo que la plantilla marque en "vaciar"
+    P.secciones.forEach((s) => s.campos.forEach((c) => {
+      if (c.tipo === 'foto' || c.tipo === 'link') datos[c.k] = '';
+      if (c.tipo === 'fotos' && Array.isArray(datos[c.k])) datos[c.k] = datos[c.k].map(() => '');
+    }));
+    (P.vaciar || ['galSub', 'lugar', 'direccion']).forEach((k) => { if (k in datos) datos[k] = Array.isArray(datos[k]) ? [] : ''; });
       const n = await crearConSlug(tplSel, datos);
       cerrarModal(); abrirEditor(n.id);
     } catch (err) { $('#e-nueva').textContent = err.message; }
@@ -399,7 +456,8 @@ let tGuardar = null, guardando = false, sucio = false, tPrev = null, prevListo =
 async function abrirEditor(id) {
   inv = await DB.obtener(id);
   if (!inv) { toast('No se encontró la invitación'); return; }
-  const P = PL[inv.plantilla];
+  let P;
+  try { P = await cargarPlantilla(inv.plantilla); } catch (e) { toast(e.message); return; }
   inv.datos = Object.assign(JSON.parse(JSON.stringify(P.defaults)), inv.datos || {});
   ir('editor');
   $$('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'form'));
@@ -442,6 +500,26 @@ function campoHTML(c, d) {
         s += `<div class="fslot ${u ? 'tiene' : ''}" data-slot="${i}" style="${u ? `background-image:url('${F.url(u)}')` : ''}">${u ? '<span class="x" data-x>✕</span>' : '＋'}<span class="n">${i + 1}${i === 2 ? ' · horizontal' : ''}</span><input type="file" accept="image/*" hidden></div>`;
       }
       return `<div class="campo"><label>${F.esc(c.label)}</label><div class="fotos" data-fotos="${c.k}">${s}</div>${ay}</div>`;
+    }
+    case 'si-no':
+      return `<div class="campo sino"><span>${F.esc(c.label)}</span><label class="sw"><input type="checkbox" data-sino="${c.k}" ${v !== false ? 'checked' : ''}><i></i></label></div>`;
+    case 'lista': {
+      const arr = Array.isArray(v) ? v : [];
+      const sub = c.campos || [];
+      const items = arr.map((it, i) => `<div class="li-item" data-li="${i}">
+          <div class="li-campos" style="grid-template-columns:${sub.map((x) => x.tipo === 'corto' ? '82px' : '1fr').join(' ')}">
+            ${sub.map((x) => `<input data-lik="${x.k}" value="${F.attr((it || {})[x.k])}" placeholder="${F.attr(x.ph || x.label)}" aria-label="${F.attr(x.label)}">`).join('')}
+          </div>
+          <div class="li-acc">${i > 0 ? `<button type="button" data-liup="${i}" aria-label="Subir">↑</button>` : ''}<button type="button" data-lix="${i}" aria-label="Quitar">✕</button></div>
+        </div>`).join('');
+      const mas = arr.length < (c.n || 10) ? `<button type="button" class="btn btn-sec btn-chico" data-limas>＋ Agregar</button>` : '';
+      return `<div class="campo"><label>${F.esc(c.label)}</label><div class="lista" data-lista="${c.k}">${items}${mas}</div>${ay}</div>`;
+    }
+    case 'colores': {
+      const arr = (Array.isArray(v) ? v : []);
+      const items = arr.map((c, i) => `<span class="col"><input type="color" value="${F.attr(c)}" data-ci="${i}" aria-label="Color ${i + 1}"><button type="button" class="x" data-cx="${i}" aria-label="Quitar color">✕</button></span>`).join('');
+      const mas = arr.length < (c.n || 4) ? '<button type="button" class="col-mas" data-cmas>＋ Color</button>' : '';
+      return `<div class="campo"><label>${F.esc(c.label)}</label><div class="cols" data-colores="${c.k}">${items}${mas}</div>${ay}</div>`;
     }
     default:
       return `<div class="campo"><label for="${id}">${F.esc(c.label)}${c.req ? ' *' : ''}</label><input id="${id}" data-k="${c.k}" value="${F.attr(v)}">${ay}</div>`;
@@ -537,6 +615,34 @@ function pintarFormulario(P) {
         } catch (e) { toast(e.message); sl.classList.remove('subiendo'); }
       };
     });
+  });
+  $$('[data-sino]', form).forEach((el) => el.addEventListener('change', () => { inv.datos[el.dataset.sino] = el.checked; cambio(); }));
+  // listas (itinerario, etc.)
+  $$('[data-lista]', form).forEach((w) => {
+    const k = w.dataset.lista;
+    const arr = () => (Array.isArray(inv.datos[k]) ? inv.datos[k].map((x) => Object.assign({}, x)) : []);
+    $$('[data-li]', w).forEach((row) => {
+      const i = +row.dataset.li;
+      $$('[data-lik]', row).forEach((inp) => inp.addEventListener('input', () => {
+        const a = arr(); a[i] = Object.assign({}, a[i], { [inp.dataset.lik]: inp.value }); inv.datos[k] = a; cambio();
+      }));
+    });
+    $$('[data-lix]', w).forEach((b) => b.onclick = () => { const a = arr(); a.splice(+b.dataset.lix, 1); inv.datos[k] = a; repintarCampo(); cambio(); });
+    $$('[data-liup]', w).forEach((b) => b.onclick = () => { const a = arr(), i = +b.dataset.liup; [a[i - 1], a[i]] = [a[i], a[i - 1]]; inv.datos[k] = a; repintarCampo(); cambio(); });
+    const mas = $('[data-limas]', w);
+    if (mas) mas.onclick = () => { const a = arr(); a.push({}); inv.datos[k] = a; repintarCampo(); cambio(); setTimeout(() => { const r = $$(`[data-lista="${k}"] [data-li]`).pop(); if (r) $('input', r).focus(); }, 60); };
+  });
+  // colores
+  $$('[data-colores]', form).forEach((w) => {
+    const k = w.dataset.colores;
+    const arr = () => (Array.isArray(inv.datos[k]) ? [...inv.datos[k]] : []);
+    $$('[data-ci]', w).forEach((inp) => inp.addEventListener('input', () => { const a = arr(); a[+inp.dataset.ci] = inp.value; inv.datos[k] = a; cambio(); }));
+    $$('[data-cx]', w).forEach((b) => b.onclick = () => { const a = arr(); a.splice(+b.dataset.cx, 1); inv.datos[k] = a; repintarCampo(); cambio(); });
+    const mas = $('[data-cmas]', w);
+    if (mas) mas.onclick = () => {
+      const a = arr(); a.push('#a8c5e2'); inv.datos[k] = a; repintarCampo(); cambio();
+      setTimeout(() => { const ins = $$(`[data-colores="${k}"] [data-ci]`); const u = ins[ins.length - 1]; if (u) u.click(); }, 50);
+    };
   });
   // link
   $('#slug').addEventListener('change', guardarSlug);
@@ -634,14 +740,15 @@ window.addEventListener('beforeunload', (e) => { if (sucio) { e.preventDefault()
 $('#b-publicar').onclick = async () => {
   try { await guardarYa(); } catch (e) { return; }
   if (inv.publicada) return mostrarCompartir();
-  const d = inv.datos, faltan = [];
-  if (!d.nombre) faltan.push('El nombre de la festejada');
-  if (!d.fecha) faltan.push('La fecha del evento');
-  if (!d.fotoPrincipal) faltan.push('La foto principal');
-  if (!d.lugar) faltan.push('El nombre del salón');
-  if (!d.maps) faltan.push('El link de Google Maps');
-  if (!d.conf1Link) faltan.push('El link de WhatsApp para confirmar');
-  if (!F.ytId(d.cancion)) faltan.push('La canción de YouTube');
+  const d = inv.datos, faltan = [], P = PL[inv.plantilla];
+  const campos = P.secciones.flatMap((s) => (s.toggle && d[s.toggle] === false) ? [] : s.campos);
+  campos.forEach((c) => {
+    const v = d[c.k], vacio = v == null || String(v).trim() === '';
+    if (c.req && vacio) faltan.push(c.label);
+    else if (vacio && c.tipo === 'foto' && !/opcional/i.test(c.label + (c.ayuda || '')) && /principal/i.test(c.label)) faltan.push(c.label);
+    else if (vacio && /^(maps|conf1Link|confLink|confTelefono|conf1Tel)$/.test(c.k)) faltan.push(c.label);
+  });
+  if (campos.some((c) => c.k === 'cancion') && !F.ytId(d.cancion)) faltan.push('La canción de YouTube');
   modal(`<h3>Publicar invitación</h3>
     ${faltan.length ? `<div class="faltan"><b>Antes de publicar, revisá:</b><ul>${faltan.map((f) => `<li>${F.esc(f)}</li>`).join('')}</ul></div>` : '<p>Todo listo ✨ Al publicarla, cualquiera con el link la va a poder ver.</p>'}
     <div class="botones">

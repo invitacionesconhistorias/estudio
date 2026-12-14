@@ -38,7 +38,9 @@ desde **☰ → Mi marca**.
 
 Para quitarle el acceso: en la misma lista, ⋯ → **Ban user** (o Delete user, que borra también sus invitaciones).
 
-## Agregar más plantillas (más adelante)
+## Plantillas y categorías
 
-Cada plantilla es una carpeta en `plantillas/` con su `plantilla.js` y sus `assets/`, y se suma en
-`index.html` con una línea `<script src="plantillas/NOMBRE/plantilla.js"></script>`.
+- La lista de plantillas y sus categorías está en `plantillas/catalogo.js`. Ahí se cambia el nombre que se ve,
+  la descripción, el tipo de evento y en qué estilos aparece cada una (puede estar en varios).
+- Cada plantilla es una carpeta `plantillas/<id>/` con su `plantilla.js` y sus imágenes en `assets/`.
+- `plantillas/_fuentes/` y `plantillas/_comun/` son compartidas por todas: no las borres.

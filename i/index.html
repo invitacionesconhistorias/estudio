@@ -14,6 +14,7 @@
 <style>
   #yt{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-100px}
   #musicBtn{display:none}
+  body.sin-trans *,body.sin-trans *::before,body.sin-trans *::after{transition:none!important}
   .estado{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:#f3ece0;color:#33465c;font-family:'Cormorant Garamond',serif}
   .estado h1{font-family:'Cinzel',serif;font-weight:500;letter-spacing:.12em;font-size:1.1rem;margin-bottom:.8rem}
   .estado p{font-size:1.25rem;font-style:italic;max-width:320px}
@@ -27,14 +28,15 @@
 <body class="locked">
 <div id="app"><div class="estado"><div class="giro"></div><p>Preparando tu invitación…</p></div></div>
 <div id="yt"></div>
-<button id="musicBtn" onclick="toggleMusic()" aria-label="Música"><span class="ico">♪</span></button>
+<button id="musicBtn" onclick="toggleMusic()" aria-label="Música" style="display:none"><span class="ico">♪</span></button>
 <script>
 const qs = new URLSearchParams(location.search);
 const PREVIEW = qs.has('preview');
 const SLUG = (qs.get('v') || location.hash.slice(1) || '').toLowerCase();
 
-let tplActual = null, efectosListos = false, abierto = false, target = 0;
-let player = null, ytListo = false, sonando = false, ytId = null, ytApiPedida = false;
+let P = null, tplActual = null, efectosListos = false, abierto = false, target = 0;
+let player = null, ytListo = false, sonando = false, ytId = null, ytApiPedida = false, tProg = null;
+window.DATOS = {};
 
 function cargarPlantilla(id) {
   if (!/^[a-z0-9-]+$/.test(id)) return Promise.reject(new Error('Plantilla inválida'));
@@ -49,24 +51,37 @@ function cargarPlantilla(id) {
 
 async function mostrar(id, datos) {
   await cargarPlantilla(id);
-  const P = PLANTILLAS[id], B = '../plantillas/' + id + '/';
+  P = PLANTILLAS[id]; const B = '../plantillas/' + id + '/';
   if (tplActual !== id) { document.getElementById('tpl-css').textContent = P.css(B); tplActual = id; }
-  if (!efectosListos) { P.efectos(); efectosListos = true; }
+  if (P.fuentes && !document.querySelector('link[data-fuentes="' + id + '"]')) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = P.fuentes; l.dataset.fuentes = id; document.head.appendChild(l);
+  }
+  if (!efectosListos && P.efectos) { P.efectos(); efectosListos = true; }
   const d = Object.assign({}, P.defaults, datos || {});
+  window.DATOS = d;
   const y = window.scrollY;
   document.getElementById('app').innerHTML = P.html(d, B);
   document.title = [d.nombre, d.evento].filter(Boolean).join(' · ') || 'Invitación';
   target = F.aUTC(d.fecha, d.zona);
   tick();
+  // La plantilla trae su propio control de música?
+  document.body.classList.toggle('musica-propia', !!document.querySelector('#app [data-musica]'));
   const nuevo = F.ytId(d.cancion);
   if (nuevo !== ytId) { ytId = nuevo; prepararMusica(); }
+  pintarMusica();
+  if (P.init) { try { P.init(d); } catch (e) { console.error(e); } }
   ajustarCuandoCarguen();
-  if (abierto) { marcarAbierto(); window.scrollTo(0, y); }
+  if (abierto) {
+    // Al volver a dibujar (vista previa del editor) se salta las animaciones de apertura
+    document.body.classList.add('sin-trans');
+    marcarAbierto(true); window.scrollTo(0, y);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('sin-trans')));
+  }
 }
 
 // Achica el nombre de la portada si es largo, para que entre en una línea
 function ajustarNombres() {
-  document.querySelectorAll('.hero-name').forEach((el) => {
+  document.querySelectorAll('.hero-name,[data-ajustar]').forEach((el) => {
     el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
     const max = (el.parentElement.clientWidth || window.innerWidth) * 0.9;
     const ancho = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
@@ -76,25 +91,24 @@ function ajustarNombres() {
 }
 function ajustarCuandoCarguen() {
   ajustarNombres();
-  if (document.fonts && document.fonts.load) document.fonts.load('40px Amoresa').then(ajustarNombres).catch(() => {});
-  setTimeout(ajustarNombres, 400);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarNombres).catch(() => {});
+  setTimeout(ajustarNombres, 400); setTimeout(ajustarNombres, 1200);
 }
 window.addEventListener('resize', ajustarNombres);
 
 function tick() {
-  const el = (k) => document.getElementById('cd-' + k);
-  if (!el('d')) return;
-  let dd = Math.max(0, target - Date.now());
-  el('d').textContent = Math.floor(dd / 86400000);
-  el('h').textContent = String(Math.floor(dd % 86400000 / 3600000)).padStart(2, '0');
-  el('m').textContent = String(Math.floor(dd % 3600000 / 60000)).padStart(2, '0');
-  el('s').textContent = String(Math.floor(dd % 60000 / 1000)).padStart(2, '0');
+  const dd = Math.max(0, target - Date.now());
+  const v = { d: Math.floor(dd / 86400000), h: String(Math.floor(dd % 86400000 / 3600000)).padStart(2, '0'), m: String(Math.floor(dd % 3600000 / 60000)).padStart(2, '0'), s: String(Math.floor(dd % 60000 / 1000)).padStart(2, '0') };
+  for (const k in v) {
+    const el = document.getElementById('cd-' + k); if (el) el.textContent = v[k];
+    document.querySelectorAll('[data-cd="' + k + '"]').forEach((e) => { e.textContent = v[k]; });
+  }
 }
 setInterval(tick, 1000);
 
 /* ---------- Música (YouTube) ---------- */
 function prepararMusica() {
-  if (!ytId) { if (player && ytListo) { try { player.stopVideo(); } catch (e) {} } return; }
+  if (!ytId) { if (player && ytListo) { try { player.stopVideo(); } catch (e) {} } sonando = false; pintarMusica(); return; }
   if (player && ytListo) { try { sonando ? player.loadVideoById(ytId) : player.cueVideoById(ytId); } catch (e) {} return; }
   if (!ytApiPedida) {
     ytApiPedida = true;
@@ -112,32 +126,78 @@ function onYouTubeIframeAPIReady() {
     }
   });
 }
+function pintarMusica() {
+  const hay = !!ytId;
+  document.querySelectorAll('#musicBtn,[data-musica]').forEach((b) => {
+    b.classList.toggle('playing', sonando);
+    b.classList.toggle('show', hay && abierto);
+  });
+  document.getElementById('musicBtn').style.display = (hay && abierto && !document.body.classList.contains('musica-propia')) ? '' : 'none';
+  document.querySelectorAll('[data-musica-icono]').forEach((e) => { e.textContent = sonando ? '❚❚' : '▶'; });
+  clearInterval(tProg);
+  if (sonando) tProg = setInterval(() => {
+    try { const du = player.getDuration(), c = player.getCurrentTime(); if (du > 0) document.querySelectorAll('[data-musica-progreso]').forEach((e) => { e.style.width = (c / du * 100) + '%'; }); } catch (e) {}
+  }, 500);
+}
 function iniciarMusica() {
   if (!ytListo || !player) return;
   try {
     player.mute(); player.playVideo();
     setTimeout(() => { player.unMute(); player.setVolume(80); }, 800);
-    sonando = true; document.getElementById('musicBtn').classList.add('playing');
+    sonando = true; pintarMusica();
   } catch (e) {}
 }
 function toggleMusic() {
   if (!player || !ytListo) return;
-  if (sonando) { player.pauseVideo(); sonando = false; document.getElementById('musicBtn').classList.remove('playing'); }
-  else { player.playVideo(); sonando = true; document.getElementById('musicBtn').classList.add('playing'); }
+  if (sonando) { player.pauseVideo(); sonando = false; } else { player.playVideo(); sonando = true; }
+  pintarMusica();
 }
 
-/* ---------- Abrir el sobre ---------- */
-function marcarAbierto() {
-  const c = document.getElementById('cover'); if (c) c.classList.add('open');
+/* ---------- Abrir la portada ---------- */
+function marcarAbierto(rapido) {
+  if (P && P.yaAbierta && rapido) P.yaAbierta();
+  else {
+    const c = document.getElementById('cover'); if (c) c.classList.add('open');
+    const ct = document.getElementById('content'); if (ct) ct.classList.add('show');
+  }
   document.body.classList.remove('locked');
-  const ct = document.getElementById('content'); if (ct) ct.classList.add('show');
-  if (ytId) { const b = document.getElementById('musicBtn'); b.style.display = ''; b.classList.add('show'); }
+  pintarMusica();
 }
 function openInv() {
+  if (abierto) return;
   abierto = true;
-  marcarAbierto();
+  if (P && P.abrir) { P.abrir(); document.body.classList.remove('locked'); pintarMusica(); }
+  else marcarAbierto();
   iniciarMusica();
 }
+
+/* ---------- Herramientas para las plantillas ---------- */
+window.openLightbox = (id) => { const e = document.getElementById(id); if (e) e.classList.add('show'); };
+window.closeLightbox = (id) => { const e = document.getElementById(id); if (e) e.classList.remove('show'); };
+window.agregarCalendario = function () {
+  const d = window.DATOS, p = F.partes(d.fecha); if (!p) return;
+  const z = (n) => String(n).padStart(2, '0');
+  const ini = `${p.y}${z(p.mo)}${z(p.d)}T${z(p.h)}${z(p.mi)}00`;
+  const finD = new Date(Date.UTC(p.y, p.mo - 1, p.d, p.h + 6, p.mi));
+  const fin = `${finD.getUTCFullYear()}${z(finD.getUTCMonth() + 1)}${z(finD.getUTCDate())}T${z(finD.getUTCHours())}${z(finD.getUTCMinutes())}00`;
+  const esc = (t) => String(t || '').replace(/[,;\\]/g, (m) => '\\' + m).replace(/\n/g, ' ');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'SUMMARY:' + esc((d.evento || 'Celebración') + ' · ' + (d.nombre || '')),
+    'DTSTART;TZID=' + (d.zona || 'UTC') + ':' + ini, 'DTEND;TZID=' + (d.zona || 'UTC') + ':' + fin,
+    'LOCATION:' + esc([d.lugar, d.direccion].filter(Boolean).join(', ')), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'invitacion-' + F.slugify(d.nombre || 'evento') + '.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+// Formulario de confirmación → WhatsApp (campos #confNombre, #confAsiste, #confMensaje)
+window.enviarConfirmacion = function () {
+  const d = window.DATOS, val = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+  const nombre = val('confNombre'), asiste = val('confAsiste'), msj = val('confMensaje');
+  if (!nombre || !asiste) { alert('Por favor completa tu nombre y si asistirás.'); return; }
+  let t = `Confirmación de asistencia - ${d.evento || 'Celebración'} de ${d.nombre || ''}\n\nNombre: ${nombre}\nAsistirá: ${asiste}`;
+  if (msj) t += `\nMensaje: ${msj}`;
+  const num = String(d.confTelefono || '').replace(/\D/g, '');
+  window.open(num ? `https://api.whatsapp.com/send?phone=${num}&text=${encodeURIComponent(t)}` : `https://wa.me/?text=${encodeURIComponent(t)}`, '_blank');
+};
 
 function estado(titulo, texto) {
   document.getElementById('app').innerHTML = `<div class="estado"><h1>${F.esc(titulo)}</h1><p>${F.esc(texto)}</p></div>`;
@@ -145,16 +205,15 @@ function estado(titulo, texto) {
 
 /* ---------- Arranque ---------- */
 if (PREVIEW) {
-  // Vista previa dentro del editor: los datos llegan por mensaje
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin) return;
     const m = e.data || {};
     if (m.tipo === 'datos') mostrar(m.plantilla, m.datos).catch((err) => estado('Ups', err.message));
     if (m.tipo === 'abrir' && !abierto) openInv();
     if (m.tipo === 'ir' && m.selector) {
-      if (!abierto) { abierto = true; marcarAbierto(); }
+      if (!abierto) { abierto = true; marcarAbierto(true); }
       const el = document.querySelector(m.selector);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   });
   parent.postMessage({ tipo: 'preview-listo' }, location.origin);
